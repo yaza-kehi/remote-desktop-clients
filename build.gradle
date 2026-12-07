@@ -27,3 +27,10 @@ ext {
     targetApi = properties.get('TARGET_API', 36)
     minApi = properties.get('MIN_API', 21)
 }
+
+// Keep Kotlin JVM target in line with the Java target (21) regardless of the JDK running Gradle
+subprojects {
+    tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+        compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
+    }
+}
