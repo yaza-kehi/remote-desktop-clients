@@ -99,6 +99,8 @@ abstract class TouchInputHandlerGeneric extends GestureDetector.SimpleOnGestureL
     boolean scalingJustFinished = false;
     // What action was previously performed by a mouse or stylus.
     int prevMouseOrStylusAction = 0;
+    // True while a pen side button is held during hover (so the matching release can be sent).
+    private boolean stylusHoverButtonHeld = false;
     // What the display density is.
     float displayDensity = 0;
     // Indicates that the next onFling will be disregarded.
@@ -254,6 +256,23 @@ abstract class TouchInputHandlerGeneric extends GestureDetector.SimpleOnGestureL
             // If the mouse was moved OR as reported, some external mice trigger this when a
             // mouse button is pressed as well, so we check bstate here too.
             case MotionEvent.ACTION_HOVER_MOVE:
+                // A pen hovering above the screen without a side button pressed must not move the
+                // remote pointer. Only react once the pen touches (handled by the touch handlers)
+                // or while a side button is held (right/middle click).
+                if (e.getToolType(0) == MotionEvent.TOOL_TYPE_STYLUS) {
+                    boolean stylusButton = (bstate & (MotionEvent.BUTTON_STYLUS_PRIMARY
+                            | MotionEvent.BUTTON_STYLUS_SECONDARY)) != 0;
+                    if (!stylusButton) {
+                        if (stylusHoverButtonHeld) {
+                            // Side button was just released: release the remote button too.
+                            stylusHoverButtonHeld = false;
+                            remoteInput.getPointer().releaseButton(x, y, meta);
+                        }
+                        used = true;
+                        break;
+                    }
+                    stylusHoverButtonHeld = true;
+                }
                 touchInputDelegate.showActionBar();
                 viewable.movePanToMakePointerVisible();
                 switch (bstate) {
