@@ -24,11 +24,15 @@ import static com.iiordanov.pubkeygenerator.PubkeyDatabase.KEY_TYPE_RSA;
 import android.content.Context;
 import android.util.Log;
 
+import com.google.crypto.tink.subtle.Ed25519Sign;
 import com.trilead.ssh2.crypto.Base64;
 import com.trilead.ssh2.crypto.PEMDecoder;
 import com.trilead.ssh2.crypto.PEMStructure;
+import com.trilead.ssh2.crypto.keys.Ed25519PrivateKey;
+import com.trilead.ssh2.crypto.keys.Ed25519PublicKey;
 import com.trilead.ssh2.signature.DSASHA1Verify;
 import com.trilead.ssh2.signature.ECDSASHA2Verify;
+import com.trilead.ssh2.signature.Ed25519Verify;
 import com.trilead.ssh2.signature.RSASHA1Verify;
 
 import org.bouncycastle.jcajce.provider.asymmetric.ec.BCECPrivateKey;
@@ -181,10 +185,31 @@ public class PubkeyUtils {
             try {
                 keyPair = getDsaKeyPair(privKeySpec);
             } catch (Exception e2) {
-                keyPair = getEcdsaKeyPair(privKeySpec);
+                try {
+                    keyPair = getEd25519KeyPair(privKeySpec);
+                } catch (Exception e3) {
+                    keyPair = getEcdsaKeyPair(privKeySpec);
+                }
             }
         }
         return keyPair;
+    }
+
+    /**
+     * Recovers an Ed25519 key pair from a PKCS#8 encoded private key. Only the 32 byte seed is
+     * stored, so the public key is derived from it.
+     */
+    private static KeyPair getEd25519KeyPair(KeySpec privKeySpec) throws InvalidKeySpecException {
+        if (!(privKeySpec instanceof PKCS8EncodedKeySpec)) {
+            throw new InvalidKeySpecException("Ed25519 requires a PKCS8 encoded key");
+        }
+        Ed25519PrivateKey priv = new Ed25519PrivateKey((PKCS8EncodedKeySpec) privKeySpec);
+        try {
+            Ed25519Sign.KeyPair derived = Ed25519Sign.KeyPair.newKeyPairFromSeed(priv.getSeed());
+            return new KeyPair(new Ed25519PublicKey(derived.getPublicKey()), priv);
+        } catch (java.security.GeneralSecurityException e) {
+            throw new InvalidKeySpecException("Could not derive Ed25519 public key", e);
+        }
     }
 
     private static KeyPair getEcdsaKeyPair(KeySpec privKeySpec) throws NoSuchAlgorithmException, InvalidKeySpecException {
@@ -302,6 +327,10 @@ public class PubkeyUtils {
         } else if (pk instanceof ECPublicKey) {
             String data = "ecdsa-sha2-nistp521 ";
             data += String.valueOf(Base64.encode(ECDSASHA2Verify.ECDSASHA2NISTP521Verify.get().encodePublicKey(pk)));
+            return data + " " + nickname;
+        } else if (pk instanceof Ed25519PublicKey) {
+            String data = Ed25519Verify.ED25519_ID + " ";
+            data += String.valueOf(Base64.encode(Ed25519Verify.get().encodePublicKey(pk)));
             return data + " " + nickname;
         }
         throw new InvalidKeyException("Unknown key type");
@@ -455,6 +484,22 @@ public class PubkeyUtils {
             Log.e(TAG, "Key not in PEM format or corrupt.");
             e.printStackTrace();
             return recovered;
+        }
+
+        // New OpenSSH format ("BEGIN OPENSSH PRIVATE KEY", e.g. ed25519): the decoder returns
+        // a ready KeyPair, the raw bytes are not PKCS#8 so they must not go through recoverKeyPair.
+        if (ps.pemType == PEMDecoder.PEM_OPENSSH_PRIVATE_KEY) {
+            boolean encrypted = PEMDecoder.isPEMEncrypted(ps);
+            try {
+                return PEMDecoder.decode(ps, passphrase);
+            } catch (Exception e) {
+                Log.e(TAG, "Could not decode OpenSSH private key.");
+                e.printStackTrace();
+                if (encrypted) {
+                    throw new Exception(c.getString(R.string.error_decrypting));
+                }
+                return null;
+            }
         }
 
         if (PEMDecoder.isPEMEncrypted(ps)) {

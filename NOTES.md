@@ -39,3 +39,23 @@
 1. ペンのホバー無視（`TOOL_TYPE_STYLUS` の `ACTION_HOVER_*` を無視、接触時にカーソルを移動してクリック）+ ペンボタンで右クリック
 2. SSH 層の調査 → ed25519/OpenSSH 形式対応と多段 SSH（`direct-tcpip` の連鎖）
 3. 不要モジュール（bVNC / aSPICE / Opaque 等）の整理、接続設定のシンプル化
+
+## 改変ログ
+
+### ペンのホバーでカーソルが動く問題（`TouchInputHandlerGeneric.handleMouseActions`）
+- 原因: 画面に触れる前の `ACTION_HOVER_MOVE`（ツール種別 `TOOL_TYPE_STYLUS`）が、そのままリモートのポインタ移動として処理されていた。
+  指（`TOOL_TYPE_FINGER`）のホバーは `RemoteClientsInputListener.onGenericMotionEvent` で除外済みだったが、ペンは除外されていなかった。
+- 変更: ペンのホバーで側面ボタンが押されていない間は、ポインタを動かさずイベントを消費する。
+  側面ボタン押下中は従来どおり右クリック（PRIMARY）/ 中クリック（SECONDARY）。ボタンを離した時点で `releaseButton` を送る。
+- ペン先の接触は従来どおり touch ハンドラ側（タッチパッド風/直接タップ）で処理される。
+
+### ed25519 / OpenSSH 形式の鍵 import（`pubkeyGenerator/.../PubkeyUtils.java`）
+- 原因: SSH ライブラリ（sshlib 2.2.23）は ed25519 と `BEGIN OPENSSH PRIVATE KEY`（bcrypt 暗号化含む）に対応済みだが、
+  アプリ側の `importPem` が OpenSSH 形式の生バイト列を PKCS#8 として `recoverKeyPair`（RSA/DSA/ECDSA のみ）に渡して失敗していた。
+- 変更:
+  - `importPem`: OpenSSH 形式なら `PEMDecoder.decode(ps, passphrase)` が返す `KeyPair` をそのまま使う。
+  - `recoverKeyPair`: RSA → DSA → Ed25519 → ECDSA の順に試す。Ed25519 は PKCS#8（seed 32 バイト）から復元し、
+    公開鍵は Tink（sshlib 同梱）の `Ed25519Sign.KeyPair.newKeyPairFromSeed` で seed から導出。
+  - `convertToOpenSSHFormat`: `ssh-ed25519 ...` の公開鍵文字列を出せるようにした。
+- 保存形式は従来どおり（秘密鍵 = PKCS#8 の Base64、パスフレーズ有りなら暗号化）。DB スキーマ変更なし。
+- 確認項目: (1) ed25519 鍵の import 成功、(2) パスフレーズ付き鍵、(3) アプリ再起動後の再接続、(4) 公開鍵表示/コピー。
