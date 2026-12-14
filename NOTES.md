@@ -59,3 +59,12 @@
   - `convertToOpenSSHFormat`: `ssh-ed25519 ...` の公開鍵文字列を出せるようにした。
 - 保存形式は従来どおり（秘密鍵 = PKCS#8 の Base64、パスフレーズ有りなら暗号化）。DB スキーマ変更なし。
 - 確認項目: (1) ed25519 鍵の import 成功、(2) パスフレーズ付き鍵、(3) アプリ再起動後の再接続、(4) 公開鍵表示/コピー。
+
+## Change log: 2-hop SSH (jump host + final SSH server)
+- Data: new DB column `SSHJUMP` (TEXT, JSON) -> DB version 642 (`DBV_2_2_6`). JSON keys: enabled, server, port, user, privKey, pubKey, passphrase, keepPassphrase, hostKey.
+  `Connection.get/setSshJump`, `AbstractConnectionBean`, `ConnectionSettings` (stub), `Database.onUpgrade`.
+- Logic: `SSHJumpHop.kt` (new): hop1 connect -> host key TOFU dialog -> ed25519 key auth -> local forward 127.0.0.1:23000+ -> final SSH server.
+  `SSHConnection.initializeSSHTunnel()` connects the final SSH server via that local port when the jump is enabled. `terminateSSHTunnel()` closes both.
+- Handler: `RemoteClientLibConstants.DIALOG_SSH_JUMP_CERT(53)` / `GET_SSH_JUMP_PASSPHRASE(54)` handled in `RemoteCanvasHandler`.
+- UI: jump host block (checkbox, server, port, user, key import) added to all 6 `main*.xml` layouts; handled in `MainConfiguration` (key import reuses `GeneratePubkeyActivity`, request code 9001).
+- Not yet verified on device. Settings export/import of SSHJUMP and secret handling still TODO.
