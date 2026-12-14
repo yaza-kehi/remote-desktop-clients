@@ -218,6 +218,59 @@
                         android:layout_marginTop="8dp"
                         android:text="@string/ssh_pubkey_button" />
 
+                    <com.google.android.material.checkbox.MaterialCheckBox
+                        android:id="@+id/checkboxSshJump"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:text="@string/ssh_jump_enable" />
+
+                    <LinearLayout
+                        android:id="@+id/layoutSshJump"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <EditText
+                            android:id="@+id/sshJumpServer"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="@string/ssh_jump_server"
+                            android:importantForAutofill="no"
+                            android:inputType="textUri" />
+
+                        <EditText
+                            android:id="@+id/sshJumpPort"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="@string/ssh_jump_port"
+                            android:importantForAutofill="no"
+                            android:inputType="number"
+                            android:text="22" />
+
+                        <EditText
+                            android:id="@+id/sshJumpUser"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="@string/ssh_jump_user"
+                            android:importantForAutofill="no"
+                            android:inputType="text" />
+
+                        <TextView
+                            android:id="@+id/sshJumpKeyStatus"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/ssh_jump_key_unset" />
+
+                        <Button
+                            android:id="@+id/buttonSshJumpKey"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/ssh_jump_import_key" />
+                    </LinearLayout>
+
                 </LinearLayout>
 
                 <LinearLayout

@@ -148,7 +148,7 @@ public class GetTextFragment extends DialogFragment {
             d.setTitle(title);
         }
         View v = null;
-        Button buttonConfirm;
+        Button buttonConfirm = null;
         Button buttonCancel;
 
         switch (dialogType) {
@@ -238,6 +238,9 @@ public class GetTextFragment extends DialogFragment {
                 break;
         }
 
+        // Pressing Enter in any text box acts like pressing the OK button.
+        confirmOnEnter(buttonConfirm, textBox, textBox2, textBox3);
+
         if (textViewBox != null)
             textViewBox.setText(t1);
         if (textBox != null && t1 != null)
@@ -270,6 +273,36 @@ public class GetTextFragment extends DialogFragment {
 
     private void hideText(EditText textBox) {
         textBox.setTransformationMethod(new PasswordTransformationMethod());
+    }
+
+    private void confirmOnEnter(Button confirm, EditText... boxes) {
+        if (confirm == null) {
+            return;
+        }
+        for (EditText box : boxes) {
+            if (box == null) {
+                continue;
+            }
+            box.setOnKeyListener((view, keyCode, event) -> {
+                if ((keyCode == android.view.KeyEvent.KEYCODE_ENTER
+                        || keyCode == android.view.KeyEvent.KEYCODE_NUMPAD_ENTER)
+                        && event.getAction() == android.view.KeyEvent.ACTION_UP) {
+                    confirm.performClick();
+                    return true;
+                }
+                // Swallow the key-down too so it does not move focus.
+                return keyCode == android.view.KeyEvent.KEYCODE_ENTER
+                        || keyCode == android.view.KeyEvent.KEYCODE_NUMPAD_ENTER;
+            });
+            box.setOnEditorActionListener((tv, actionId, event) -> {
+                if (event == null && (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+                        || actionId == android.view.inputmethod.EditorInfo.IME_ACTION_GO)) {
+                    confirm.performClick();
+                    return true;
+                }
+                return false;
+            });
+        }
     }
 
     private void dismissOnCancel(Button cancelButton) {

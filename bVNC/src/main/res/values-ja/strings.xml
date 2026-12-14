@@ -243,7 +243,7 @@
     <string name="info_ssh_key_fingerprint_identical">\n\n中間者攻撃防止用に、既知のサーバー証明書指紋と一致するか確認可能です。</string>
     <string name="info_update_color_model_to">"カラーモデルを更新："</string>
     <string name="input_method_direct_drag_pan_description">ダイレクト、長押し平行移動：スワイプしてドラッグ＆ドロップ。左クリックは指1本で画面をタップ。右クリックは、指2本。ミドルクリックは、指3本。指2本でスワイプしてスクロール。長押しで平行移動開始。</string>
-    <string name="input_method_direct_swipe_pan_description">ダイレクト、スワイプ平行移動：スワイプして自在に平行移動。左クリックは指1本で画面をタップ。右クリックは、指2本。ミドルクリックは、指3本。指2本でスワイプしてスクロール。長押しでドラッグ＆ドロップ。</string>
+    <string name="input_method_direct_swipe_pan_description">ダイレクト、スワイプスクロール：指1本のスワイプでリモート画面の中身をスクロール（マウスホイール）。指2本で動かすと表示領域の移動、ピンチで拡大縮小。左クリックは指1本でタップ、右クリックは指2本、ミドルクリックは指3本。長押しでドラッグ＆ドロップ。</string>
     <string name="input_method_single_handed_description">片手操作：スワイプして自在に平行移動。左クリックは指1本で画面をタップ。長押しして、クリック(左/右/ミドル)、モード(ドラッグ/スクロール/ズーム)を選択。マルチタッチ操作も可能。</string>
     <string name="input_method_touchpad_description">タッチパッドシミュレーション：スワイプしてポインター移動。左クリックは指1本で画面をタップ。右クリックは、指2本。ミドルクリックは、指3本。指2本でスワイプしてスクロール。長押しでドラッグ＆ドロップ。</string>
     <string name="input_mode">入力モード</string>
@@ -924,4 +924,16 @@ aSPICEで対応済み機能は以下の通り：
     <string name="connection_add_shortcut">ホーム画面に追加</string>
     <string name="shortcut_not_supported">このランチャーはショートカットの固定に対応していません。</string>
     <string name="no_browser_available">利用可能なウェブブラウザがありません。このリンクを開くにはブラウザが必要です。</string>
+    <string name="enter_ssh_jump_passphrase_title">踏み台サーバーの鍵パスフレーズ</string>
+    <string name="error_ssh_jump_incomplete">踏み台サーバーの設定が不足しています（サーバー・ユーザー・鍵が必要）</string>
+    <string name="error_ssh_jump_unable_to_connect">踏み台サーバーに接続できません</string>
+    <string name="error_ssh_jump_hostkey_rejected">踏み台サーバーのホスト鍵が承認されませんでした</string>
+    <string name="error_ssh_jump_auth_fail">踏み台サーバーの鍵認証に失敗しました</string>
+    <string name="ssh_jump_enable">SSH踏み台サーバーを使う（1段目）</string>
+    <string name="ssh_jump_server">踏み台サーバーのアドレス</string>
+    <string name="ssh_jump_port">踏み台サーバーのポート</string>
+    <string name="ssh_jump_user">踏み台サーバーのユーザー</string>
+    <string name="ssh_jump_import_key">踏み台サーバーの鍵をインポート</string>
+    <string name="ssh_jump_key_set">踏み台サーバーの鍵: 設定済み</string>
+    <string name="ssh_jump_key_unset">踏み台サーバーの鍵: 未設定</string>
 </resources>

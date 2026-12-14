@@ -21,6 +21,7 @@ import com.iiordanov.bVNC.CredentialsObtainer;
 import com.iiordanov.bVNC.RemoteCanvas;
 import com.iiordanov.bVNC.RemoteCanvasActivity;
 import com.iiordanov.bVNC.RfbProto;
+import com.iiordanov.bVNC.SSHJumpHop;
 import com.iiordanov.bVNC.Utils;
 import com.iiordanov.bVNC.dialogs.GetTextFragment;
 import com.iiordanov.bVNC.protocol.RemoteConnection;
@@ -355,6 +356,26 @@ public class RemoteCanvasHandler extends Handler implements HttpsFileDownloader.
         );
     }
 
+    private void showSshJumpHostKeyPrompt(
+            boolean keyChangeDetected, String server, String serverHostKey, String hostKeySignature) {
+        dismissProgressDialog();
+        final SSHJumpHop hop = remoteConnection.sshConnection.getJumpHop();
+        DialogInterface.OnClickListener no = (dialog, which) -> {
+            hop.rejectHostKey();
+            dismissProgressDialog();
+            Utils.justFinish(context);
+        };
+        DialogInterface.OnClickListener yes = (dialog, which) -> hop.acceptHostKey(serverHostKey);
+        String warning = keyChangeDetected ?
+                context.getString(R.string.error_ssh_hostkey_changed) + "\n" : "\n";
+        Utils.showYesNoPrompt(
+                context,
+                context.getString(R.string.info_continue_connecting) + server + "?",
+                warning + context.getString(R.string.info_ssh_key_fingerprint) + hostKeySignature
+                        + context.getString(R.string.info_ssh_key_fingerprint_identical),
+                yes, no);
+    }
+
     private void dismissProgressDialog() {
         if (remoteConnection.pd != null && remoteConnection.pd.isShowing()) {
             try {
@@ -456,6 +477,22 @@ public class RemoteCanvasHandler extends Handler implements HttpsFileDownloader.
                         obtainer, GetTextFragment.Password,
                         R.string.enter_spice_password, R.string.enter_spice_password,
                         connection.getPassword(), null, null, connection.getKeepPassword());
+                break;
+            case RemoteClientLibConstants.GET_SSH_JUMP_PASSPHRASE:
+                showGetTextFragment(context.getString(R.string.ssh_passphrase_hint),
+                        GetTextFragment.DIALOG_ID_GET_SSH_PASSPHRASE,
+                        context.getString(R.string.enter_ssh_jump_passphrase_title),
+                        remoteConnection.sshConnection.getJumpHop(), GetTextFragment.Password,
+                        R.string.enter_passphrase, R.string.ssh_passphrase_hint,
+                        null, null, null, true);
+                break;
+            case RemoteClientLibConstants.DIALOG_SSH_JUMP_CERT:
+                messageData = (Bundle) msg.obj;
+                showSshJumpHostKeyPrompt(
+                        messageData.getBoolean("keyChangeDetected"),
+                        messageData.getString("server"),
+                        messageData.getString("serverHostKey"),
+                        messageData.getString("hostKeySignature"));
                 break;
             case RemoteClientLibConstants.DIALOG_SSH_CERT:
                 Log.d(TAG, "DIALOG_SSH_CERT");

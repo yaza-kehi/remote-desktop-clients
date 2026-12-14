@@ -58,7 +58,9 @@ class SSHConnection(
 ) : InteractiveCallback,
     GetTextFragment.OnFragmentDismissedListener {
     private val numPortTries = 1000
-    private val connection: com.trilead.ssh2.Connection
+    private var connection: com.trilead.ssh2.Connection
+    var jumpHop: SSHJumpHop? = null
+        private set
     private var connectionInfo: ConnectionInfo? = null
     var serverHostKey: String? = null
         private set
@@ -216,6 +218,14 @@ class SSHConnection(
      */
     @Throws(Exception::class)
     fun initializeSSHTunnel(): Unit {
+        // Optional first hop: reach the final SSH server through the jump host.
+        if (SSHJumpHop.isEnabled(conn)) {
+            val hop = SSHJumpHop(conn, context, handler)
+            jumpHop = hop
+            val localPort = hop.open(host, sshPort)
+            connection = com.trilead.ssh2.Connection("127.0.0.1", localPort)
+        }
+
         // Attempt to connect.
         if (!connect()) throw Exception(context.getString(R.string.error_ssh_unable_to_connect))
 
@@ -423,6 +433,7 @@ class SSHConnection(
      */
     fun terminateSSHTunnel() {
         connection.close()
+        jumpHop?.close()
     }
 
     private fun verifyHostKey(): Boolean {

@@ -33,7 +33,7 @@ public abstract class AbstractConnectionBean extends com.antlersoft.android.dbim
     public static final String TAG = "AbstractConnectionBean";
 
     public static final String GEN_TABLE_NAME = "CONNECTION_BEAN";
-    public static final int GEN_COUNT = 107;
+    public static final int GEN_COUNT = 108;
 
     // Field constants
     public static final String GEN_FIELD__ID = "_id";
@@ -258,6 +258,8 @@ public abstract class AbstractConnectionBean extends com.antlersoft.android.dbim
     public static final int GEN_ID_SVNCENABLED = 105;
     public static final String GEN_FIELD_KEEPSVNCPASSPHRASE = "KEEPSVNCPASSPHRASE";
     public static final int GEN_ID_KEEPSVNCPASSPHRASE = 106;
+    public static final String GEN_FIELD_SSHJUMP = "SSHJUMP";
+    public static final int GEN_ID_SSHJUMP = 107;
 
     // SQL Command for creating the table
     public static String GEN_CREATE = "CREATE TABLE CONNECTION_BEAN (" +
@@ -367,7 +369,8 @@ public abstract class AbstractConnectionBean extends com.antlersoft.android.dbim
             "CLIENTAUTHENABLED BOOLEAN," +
             "SVNCPASSPHRASE TEXT," +
             "SVNCENABLED BOOLEAN," +
-            "KEEPSVNCPASSPHRASE BOOLEAN" +
+            "KEEPSVNCPASSPHRASE BOOLEAN," +
+            "SSHJUMP TEXT" +
             ")";
 
     // Members corresponding to defined fields
@@ -482,6 +485,7 @@ public abstract class AbstractConnectionBean extends com.antlersoft.android.dbim
     private String gen_svncPassphrase;
     private boolean gen_svncEnabled;
     private boolean gen_keepSvncPassphrase = true;
+    private String gen_sshJump = "";
 
     /**
      * Marks the connection as a profile not to be persisted to disk. When true, subclasses
@@ -1378,6 +1382,14 @@ public abstract class AbstractConnectionBean extends com.antlersoft.android.dbim
         gen_keepSvncPassphrase = keepSvncPassphrase;
     }
 
+    public String getSshJump() {
+        return gen_sshJump == null ? "" : gen_sshJump;
+    }
+
+    public void setSshJump(String sshJump) {
+        gen_sshJump = sshJump == null ? "" : sshJump;
+    }
+
     public android.content.ContentValues Gen_getValues() {
         android.content.ContentValues values = new android.content.ContentValues();
         values.put(GEN_FIELD__ID, Long.toString(this.gen__Id));
@@ -1492,6 +1504,7 @@ public abstract class AbstractConnectionBean extends com.antlersoft.android.dbim
         values.put(GEN_FIELD_SVNCPASSPHRASE, this.gen_svncPassphrase);
         values.put(GEN_FIELD_SVNCENABLED, (this.gen_svncEnabled));
         values.put(GEN_FIELD_KEEPSVNCPASSPHRASE, (this.gen_keepSvncPassphrase));
+        values.put(GEN_FIELD_SSHJUMP, this.gen_sshJump);
 
         return values;
     }
@@ -1620,6 +1633,7 @@ public abstract class AbstractConnectionBean extends com.antlersoft.android.dbim
         result[104] = cursor.getColumnIndex(GEN_FIELD_SVNCPASSPHRASE);
         result[105] = cursor.getColumnIndex(GEN_FIELD_SVNCENABLED);
         result[106] = cursor.getColumnIndex(GEN_FIELD_KEEPSVNCPASSPHRASE);
+        result[107] = cursor.getColumnIndex(GEN_FIELD_SSHJUMP);
 
         return result;
     }
@@ -1953,6 +1967,9 @@ public abstract class AbstractConnectionBean extends com.antlersoft.android.dbim
         if (columnIndices[GEN_ID_KEEPSVNCPASSPHRASE] >= 0 && !cursor.isNull(columnIndices[GEN_ID_KEEPSVNCPASSPHRASE])) {
             gen_keepSvncPassphrase = cursor.getInt(columnIndices[GEN_ID_KEEPSVNCPASSPHRASE]) != 0;
         }
+        if (columnIndices[GEN_ID_SSHJUMP] >= 0 && !cursor.isNull(columnIndices[GEN_ID_SSHJUMP])) {
+            gen_sshJump = cursor.getString(columnIndices[GEN_ID_SSHJUMP]);
+        }
     }
 
     /**
@@ -2073,6 +2090,8 @@ public abstract class AbstractConnectionBean extends com.antlersoft.android.dbim
         gen_svncEnabled = svncEnabled != null && svncEnabled;
         Boolean keepSvncPassphrase = values.getAsBoolean(GEN_FIELD_KEEPSVNCPASSPHRASE);
         gen_keepSvncPassphrase = keepSvncPassphrase == null || keepSvncPassphrase;
+        String sshJump = values.getAsString(GEN_FIELD_SSHJUMP);
+        gen_sshJump = sshJump == null ? "" : sshJump;
     }
 
     private static boolean boolOr(android.content.ContentValues values, String key, boolean defaultValue) {

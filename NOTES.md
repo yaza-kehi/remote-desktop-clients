@@ -68,3 +68,9 @@
 - Handler: `RemoteClientLibConstants.DIALOG_SSH_JUMP_CERT(53)` / `GET_SSH_JUMP_PASSPHRASE(54)` handled in `RemoteCanvasHandler`.
 - UI: jump host block (checkbox, server, port, user, key import) added to all 6 `main*.xml` layouts; handled in `MainConfiguration` (key import reuses `GeneratePubkeyActivity`, request code 9001).
 - Not yet verified on device. Settings export/import of SSHJUMP and secret handling still TODO.
+
+## Change log: module cleanup (step 1)
+- Removed Gradle modules: bVNC-app, freebVNC-app, aSPICE-app, freeaSPICE-app, CustomVnc-app, Opaque-app, freeaRDP-app (settings.gradle now: bVNC, aRDP-app, remoteClientLib, common, pubkeyGenerator, freeRDPCore).
+- Removed from bVNC library: Remote{Vnc,Spice,Ovirt,Proxmox,Opaque}Connection, bVNC/aSPICE/CustomVnc activities, AutoXCustomize/ImportTlsCa/Repeater dialogs, RemoteSpice*/RemoteVncKeyboard, dummy packages.
+  `RemoteConnectionFactory` now always builds `RemoteRdpConnection`; `Utils.getConnectionSetupClass` returns `aRDP`.
+- Still present (entangled with shared code, needs compile feedback): RfbProto/tigervnc/SecureVNC*, RfbConnectable, Decoder, Opaque/oVirt/Proxmox clients, ConnectionSetupActivity, AdvancedSettingsActivity, 50 translated values-* dirs.

@@ -22,6 +22,7 @@ package com.iiordanov.bVNC.input;
 import com.undatech.opaque.Viewable;
 
 import android.view.MotionEvent;
+import android.view.ScaleGestureDetector;
 
 import com.undatech.opaque.InputCarriable;
 import com.undatech.opaque.util.GeneralUtils;
@@ -90,8 +91,46 @@ public class TouchInputHandlerDirectSwipePan extends TouchInputHandlerGeneric {
             return true;
         }
 
+        // One-finger swipes now scroll the remote content (mouse wheel), so no inertial panning.
+        return true;
+    }
+
+    // Accumulated one-finger swipe distance not yet converted into wheel clicks.
+    private float wheelAccumX = 0;
+    private float wheelAccumY = 0;
+    // Previous focal point of the two-finger gesture, used to pan the view.
+    private float lastFocusX = 0;
+    private float lastFocusY = 0;
+
+    @Override
+    public boolean onScaleBegin(ScaleGestureDetector detector) {
+        lastFocusX = detector.getFocusX();
+        lastFocusY = detector.getFocusY();
+        return super.onScaleBegin(detector);
+    }
+
+    /**
+     * Two fingers: pinch zooms, and moving the fingers together pans the view.
+     * (The generic handler would send mouse wheel events here instead.)
+     */
+    @Override
+    public boolean onScale(ScaleGestureDetector detector) {
+        xCurrentFocus = detector.getFocusX();
+        yCurrentFocus = detector.getFocusY();
+        float dx = xCurrentFocus - lastFocusX;
+        float dy = yCurrentFocus - lastFocusY;
+        lastFocusX = xCurrentFocus;
+        lastFocusY = yCurrentFocus;
+
+        if (!inScaling && Math.abs(1.0 - detector.getScaleFactor()) >= minScaleFactor) {
+            inScaling = true;
+        }
+        if (inScaling) {
+            viewable.changeZoom(detector.getScaleFactor(), xCurrentFocus, yCurrentFocus);
+        }
+        float scale = viewable.getZoomFactor();
         touchInputDelegate.showActionBar();
-        panRepeater.start(-velocityX, -velocityY);
+        viewable.relativePan(-(int) (dx * scale), -(int) (dy * scale));
         return true;
     }
 
@@ -129,30 +168,43 @@ public class TouchInputHandlerDirectSwipePan extends TouchInputHandlerGeneric {
                 return true;
         }
 
-        if (!inScrolling) {
-            inScrolling = true;
-            distanceX = getSign(distanceX);
-            distanceY = getSign(distanceY);
-            distXQueue.clear();
-            distYQueue.clear();
-        }
-
-        distXQueue.add(distanceX);
-        distYQueue.add(distanceY);
-
-        // Only after the first two events have arrived do we start using distanceX and Y
-        // In order to effectively discard the last two events (which are typically unreliable
-        // because of the finger lifting off).
-        if (distXQueue.size() > 2) {
-            distanceX = distXQueue.poll();
-            distanceY = distYQueue.poll();
-        } else {
+        // The finger that remains after a pinch/pan must not start scrolling.
+        if (scalingJustFinished) {
             return true;
         }
 
-        float scale = viewable.getZoomFactor();
-        touchInputDelegate.showActionBar();
-        viewable.relativePan((int) (distanceX * scale), (int) (distanceY * scale));
+        if (!inScrolling) {
+            inScrolling = true;
+            wheelAccumX = 0;
+            wheelAccumY = 0;
+        }
+
+        // One finger: scroll the remote content with the mouse wheel.
+        wheelAccumX += distanceX;
+        wheelAccumY += distanceY;
+        scrollUp = false;
+        scrollDown = false;
+        scrollLeft = false;
+        scrollRight = false;
+        if (wheelAccumY > baseSwipeDist) {
+            scrollDown = true;   // finger moved up -> content moves up
+            wheelAccumY = 0;
+        } else if (wheelAccumY < -baseSwipeDist) {
+            scrollUp = true;
+            wheelAccumY = 0;
+        }
+        if (wheelAccumX > baseSwipeDist) {
+            scrollRight = true;
+            wheelAccumX = 0;
+        } else if (wheelAccumX < -baseSwipeDist) {
+            scrollLeft = true;
+            wheelAccumX = 0;
+        }
+        if (scrollUp || scrollDown || scrollLeft || scrollRight) {
+            swipeSpeed = 1;
+            int meta = e2 != null ? e2.getMetaState() : 0;
+            sendScrollEvents(getX(e2 != null ? e2 : e1), getY(e2 != null ? e2 : e1), meta);
+        }
         return true;
     }
 }

@@ -370,7 +370,7 @@
     <string name="info_update_color_model_to">"Updating Color Model to "</string>
 
     <string name="input_method_direct_drag_pan_description">Direct, Hold Pan: Swipe to drag and drop. Tap with one finger wherever you want to left-click, two fingers to right-click, and three fingers to middle-click. Swipe with two fingers to scroll. Long tap to start panning.</string>
-    <string name="input_method_direct_swipe_pan_description">Direct, Swipe Pan: Swipe to pan around. Tap with one finger wherever you want to left-click, two fingers to right-click, and three fingers to middle-click. Swipe with two fingers to scroll. Long tap to drag and drop.</string>
+    <string name="input_method_direct_swipe_pan_description">Direct, Swipe Scroll: Swipe with one finger to scroll the content inside the remote desktop (mouse wheel). Move two fingers together to pan the view, and pinch to zoom. Tap with one finger to left-click, two fingers to right-click, and three fingers to middle-click. Long tap to drag and drop.</string>
     <string name="input_method_single_handed_description">Single Handed: Swipe to pan around. Tap with one finger wherever you want to left-click. Long tap to choose left/right/middle drag/scroll/zoom mode. Usual multi-touch controls also work.</string>
     <string name="input_method_touchpad_description">Simulated Touchpad: Swipe to move pointer. Tap anywhere with one finger to left-click, two fingers to right-click, and three fingers to middle-click. Swipe with two fingers to scroll. Long tap to drag and drop.</string>
     <string name="input_mode">Input Mode</string>
@@ -1008,4 +1008,16 @@ Below that is where you configure your connection.
     <string name="disable_battery_optimizations_failed">Could not open battery optimization settings. Disable battery optimization manually in system settings.</string>
     <string name="disable_battery_optimizations_already_done">App is already exempt from battery optimizations.</string>
     <string name="no_browser_available">No web browser is available. A browser is required to open this link.</string>
+    <string name="enter_ssh_jump_passphrase_title">Jump host key passphrase</string>
+    <string name="error_ssh_jump_incomplete">Jump host settings are incomplete (server, user and key are required)</string>
+    <string name="error_ssh_jump_unable_to_connect">Unable to connect to jump host</string>
+    <string name="error_ssh_jump_hostkey_rejected">Jump host key was not accepted</string>
+    <string name="error_ssh_jump_auth_fail">Jump host key authentication failed</string>
+    <string name="ssh_jump_enable">Use SSH jump host (first hop)</string>
+    <string name="ssh_jump_server">Jump host address</string>
+    <string name="ssh_jump_port">Jump host port</string>
+    <string name="ssh_jump_user">Jump host user</string>
+    <string name="ssh_jump_import_key">Import jump host key</string>
+    <string name="ssh_jump_key_set">Jump host key: set</string>
+    <string name="ssh_jump_key_unset">Jump host key: not set</string>
 </resources>

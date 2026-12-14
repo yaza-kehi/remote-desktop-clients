@@ -20,6 +20,8 @@ import android.view.ViewConfiguration;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import org.json.JSONException;
+import org.json.JSONObject;
 import android.widget.CheckBox;
 import android.widget.CompoundButton;
 import android.widget.EditText;
@@ -59,6 +61,14 @@ public abstract class MainConfiguration extends AppCompatActivity {
     private TextView sshCaption;
     private LinearLayout sshCredentials;
     private LinearLayout layoutUseSshPubkey;
+    // SSH jump host (first hop) widgets; settings are stored as JSON in the connection.
+    private static final int ACTIVITY_GEN_JUMP_KEY = 9001;
+    private CheckBox checkboxSshJump;
+    private LinearLayout layoutSshJump;
+    private EditText sshJumpServer;
+    private EditText sshJumpPort;
+    private EditText sshJumpUser;
+    private TextView sshJumpKeyStatus;
     private LinearLayout sshServerEntry;
     private EditText sshPassword;
     private EditText sshPassphrase;
@@ -92,6 +102,7 @@ public abstract class MainConfiguration extends AppCompatActivity {
         sshPort.setText(Integer.toString(selected.getSshPort()));
         sshUser.setText(selected.getSshUser());
         checkboxUseSshPubkey.setChecked(selected.getUseSshPubKey());
+        updateJumpViewFromSelected();
         checkboxKeepSshPass.setChecked(selected.getKeepSshPassword());
         if (selected.getKeepSshPassword() || !selected.getSshPassword().isEmpty()) {
             sshPassword.setText(selected.getSshPassword());
@@ -147,6 +158,7 @@ public abstract class MainConfiguration extends AppCompatActivity {
         // If we are using an SSH key, then the ssh password box is used
         // for the key pass-phrase instead.
         selected.setUseSshPubKey(checkboxUseSshPubkey.isChecked());
+        updateJumpSelectedFromView();
 
         selected.setAddress(ipText.getText().toString());
 
@@ -235,6 +247,15 @@ public abstract class MainConfiguration extends AppCompatActivity {
         sshCredentials = findViewById(R.id.sshCredentials);
         sshCaption = findViewById(R.id.sshCaption);
         layoutUseSshPubkey = findViewById(R.id.layoutUseSshPubkey);
+        checkboxSshJump = findViewById(R.id.checkboxSshJump);
+        layoutSshJump = findViewById(R.id.layoutSshJump);
+        sshJumpServer = findViewById(R.id.sshJumpServer);
+        sshJumpPort = findViewById(R.id.sshJumpPort);
+        sshJumpUser = findViewById(R.id.sshJumpUser);
+        sshJumpKeyStatus = findViewById(R.id.sshJumpKeyStatus);
+        checkboxSshJump.setOnCheckedChangeListener(
+                (button, checked) -> layoutSshJump.setVisibility(checked ? View.VISIBLE : View.GONE));
+        findViewById(R.id.buttonSshJumpKey).setOnClickListener(view -> importJumpKey());
         sshServerEntry = findViewById(R.id.sshServerEntry);
 
         // Define what happens when somebody selects different connection types.
@@ -430,6 +451,64 @@ public abstract class MainConfiguration extends AppCompatActivity {
         if (nickname != null) selected.setNickname(nickname);
     }
 
+    private JSONObject readJumpJson() {
+        try {
+            String j = selected.getSshJump();
+            if (j != null && !j.isEmpty()) return new JSONObject(j);
+        } catch (JSONException e) {
+            debugLogAndPrintStacktrace(e);
+        }
+        return new JSONObject();
+    }
+
+    private void updateJumpViewFromSelected() {
+        JSONObject j = readJumpJson();
+        boolean enabled = j.optBoolean("enabled", false);
+        checkboxSshJump.setChecked(enabled);
+        layoutSshJump.setVisibility(enabled ? View.VISIBLE : View.GONE);
+        sshJumpServer.setText(j.optString("server", ""));
+        sshJumpPort.setText(Integer.toString(j.optInt("port", 22)));
+        sshJumpUser.setText(j.optString("user", ""));
+        sshJumpKeyStatus.setText(j.optString("privKey", "").isEmpty()
+                ? R.string.ssh_jump_key_unset : R.string.ssh_jump_key_set);
+    }
+
+    private void updateJumpSelectedFromView() {
+        JSONObject j = readJumpJson();
+        try {
+            String server = sshJumpServer.getText().toString().trim();
+            String user = sshJumpUser.getText().toString().trim();
+            int port = 22;
+            try {
+                port = Integer.parseInt(sshJumpPort.getText().toString().trim());
+            } catch (NumberFormatException nfe) {
+                debugLogAndPrintStacktrace(nfe);
+            }
+            // A different server means the remembered host key no longer applies.
+            if (!server.equals(j.optString("server", "")) || port != j.optInt("port", 22)) {
+                j.put("hostKey", "");
+            }
+            j.put("enabled", checkboxSshJump.isChecked());
+            j.put("server", server);
+            j.put("port", port);
+            j.put("user", user);
+        } catch (JSONException e) {
+            debugLogAndPrintStacktrace(e);
+        }
+        selected.setSshJump(j.toString());
+    }
+
+    /**
+     * Starts the key import/generation screen for the jump host's key.
+     */
+    protected void importJumpKey() {
+        updateSelectedFromView();
+        selected.saveAndWriteRecent(true, this);
+        Intent intent = new Intent(this, GeneratePubkeyActivity.class);
+        intent.putExtra("PrivateKey", readJumpJson().optString("privKey", ""));
+        startActivityForResult(intent, ACTIVITY_GEN_JUMP_KEY);
+    }
+
     /**
      * Starts the activity which manages keys.
      */
@@ -552,6 +631,23 @@ public abstract class MainConfiguration extends AppCompatActivity {
         Log.d(TAG, "onActivityResult called");
         super.onActivityResult(requestCode, resultCode, data);
         if (selected == null) {
+            return;
+        }
+        if (requestCode == ACTIVITY_GEN_JUMP_KEY) {
+            if (resultCode == Activity.RESULT_OK && data != null && data.getExtras() != null) {
+                String privateKey = data.getExtras().getString("PrivateKey");
+                JSONObject j = readJumpJson();
+                try {
+                    j.put("privKey", privateKey == null ? "" : privateKey);
+                    j.put("pubKey", data.getExtras().getString("PublicKey"));
+                    j.put("hostKey", j.optString("hostKey", ""));
+                } catch (JSONException e) {
+                    debugLogAndPrintStacktrace(e);
+                }
+                selected.setSshJump(j.toString());
+                selected.saveAndWriteRecent(true, this);
+                updateJumpViewFromSelected();
+            }
             return;
         }
         if (requestCode == Constants.ACTIVITY_GEN_KEY) {

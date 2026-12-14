@@ -395,23 +395,7 @@ public class Utils {
 
     @SuppressWarnings("rawtypes")
     public static Class getConnectionSetupClass(Context context) {
-        String packageName = Utils.pName(context);
-        boolean custom = isCustom(context);
-        if (isOpaque(context)) {
-            return ConnectionSetupActivity.class;
-        } else if (isVnc(context)) {
-            if (custom) {
-                return CustomVnc.class;
-            } else {
-                return bVNC.class;
-            }
-        } else if (isRdp(context)) {
-            return aRDP.class;
-        } else if (isSpice(context)) {
-            return aSPICE.class;
-        } else {
-            throw new IllegalArgumentException("Could not find appropriate connection setup activity class for package " + packageName);
-        }
+        return aRDP.class;
     }
 
     /**
@@ -511,11 +495,52 @@ public class Utils {
     public static void exportSettingsToXml(OutputStream f, SQLiteDatabase db) {
         Writer writer = new OutputStreamWriter(f);
         try {
-            SqliteElement.exportDbAsXmlToStream(db, writer);
+            // Export to memory first so secrets can be stripped before anything is written out.
+            java.io.StringWriter buffer = new java.io.StringWriter();
+            SqliteElement.exportDbAsXmlToStream(db, buffer);
+            writer.write(stripSecretsFromXml(buffer.toString()));
             writer.close();
         } catch (SAXException | IOException e) {
             Log.e(TAG, Log.getStackTraceString(e));
         }
+    }
+
+    private static final String[] EXPORT_EXCLUDED_COLUMNS = {
+            "PASSWORD", "SSHPASSWORD", "SSHPASSPHRASE", "SSHPRIVKEY", "SSHPUBKEY",
+            "RDPGATEWAYPASSWORD", "CLIENTAUTHPRIVKEY", "CLIENTAUTHPASSPHRASE", "SVNCPASSPHRASE"
+    };
+
+    /**
+     * Removes passwords, passphrases and private keys from exported settings XML,
+     * including the secret parts of the SSHJUMP JSON column.
+     */
+    static String stripSecretsFromXml(String xml) {
+        for (String col : EXPORT_EXCLUDED_COLUMNS) {
+            xml = xml.replaceAll("\\s" + col + "=(\"[^\"]*\"|'[^']*')", "");
+        }
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("\\sSSHJUMP=(?:\"([^\"]*)\"|'([^']*)')").matcher(xml);
+        StringBuffer sb = new StringBuffer();
+        while (m.find()) {
+            String replacement = "";
+            try {
+                String raw = m.group(1) != null ? m.group(1) : m.group(2);
+                String json = raw.replace("&quot;", "\"").replace("&apos;", "'").replace("&#10;", "\n").replace("&lt;", "<")
+                        .replace("&gt;", ">").replace("&amp;", "&");
+                org.json.JSONObject j = new org.json.JSONObject(json);
+                j.remove("privKey");
+                j.remove("pubKey");
+                j.remove("passphrase");
+                String esc = j.toString().replace("&", "&amp;").replace("<", "&lt;")
+                        .replace(">", "&gt;").replace("\"", "&quot;");
+                replacement = " SSHJUMP=\"" + esc + "\"";
+            } catch (org.json.JSONException e) {
+                Log.e(TAG, "Dropping unparsable SSHJUMP from export");
+            }
+            m.appendReplacement(sb, java.util.regex.Matcher.quoteReplacement(replacement));
+        }
+        m.appendTail(sb);
+        return sb.toString();
     }
 
     public static void importSettingsFromXml(InputStream fin, SQLiteDatabase db) {

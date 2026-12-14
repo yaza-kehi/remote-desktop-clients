@@ -521,4 +521,9 @@ public interface Connection {
     boolean getKeepSvncPassphrase();
 
     void setKeepSvncPassphrase(boolean keepSvncPassphrase);
+
+    /** JSON describing the optional first SSH hop (jump host); empty string when unused. */
+    String getSshJump();
+
+    void setSshJump(String sshJump);
 }

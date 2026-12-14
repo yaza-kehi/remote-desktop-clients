@@ -1608,4 +1608,13 @@ public class ConnectionSettings extends AbstractConnectionBean implements Serial
     @Override
     public void setKeepSvncPassphrase(boolean keepSvncPassphrase) {
     }
+
+    @Override
+    public String getSshJump() {
+        return "";
+    }
+
+    @Override
+    public void setSshJump(String sshJump) {
+    }
 }
