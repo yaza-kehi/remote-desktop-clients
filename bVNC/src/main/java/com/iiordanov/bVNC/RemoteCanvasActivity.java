@@ -366,13 +366,7 @@ public class RemoteCanvasActivity extends AppCompatActivity implements
             } else {
                 Log.i(TAG, "Insufficient information to connect, showing connection dialog.");
                 // launch appropriate activity
-                Class<?> cls = bVNC.class;
-                if (Utils.isRdp(this)) {
-                    cls = aRDP.class;
-                } else if (Utils.isSpice(this)) {
-                    cls = aSPICE.class;
-                }
-                Intent Intent = new Intent(this, cls);
+                Intent Intent = new Intent(this, aRDP.class);
                 startActivity(Intent);
             }
             Utils.justFinish(this);
